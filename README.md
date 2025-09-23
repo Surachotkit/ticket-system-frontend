@@ -28,3 +28,26 @@ http://localhost:3000
 ```
 npm run dev
 ```
+
+## Structure
+ticket-system-frontend/
+├── src/
+│   ├── app/                     
+│   │   ├── layout.tsx            
+│   │   ├── page.tsx              
+│   │   ├── globals.css           
+│   │   │
+│   │   ├── api/                  
+│   │   │   └── api.ts            
+│   │   │
+│   │   ├── tickets/              
+│   │   │   ├── page.tsx          
+│   │   │   │
+│   │   │   ├── create/           
+│   │   │   │   └── page.tsx      
+│   │   │   └── [id]/             
+│   │   │       ├── page.tsx         
+│   ├── components/               
+│   │   ├── Notification.tsx               
+│   ├── types/                    
+│   │   └── type.ts               
