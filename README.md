@@ -30,6 +30,7 @@ npm run dev
 ```
 
 ## Structure
+```
 ticket-system-frontend/
 ├── src/
 │   ├── app/                     
@@ -51,3 +52,4 @@ ticket-system-frontend/
 │   │   ├── Notification.tsx               
 │   ├── types/                    
 │   │   └── type.ts               
+```
