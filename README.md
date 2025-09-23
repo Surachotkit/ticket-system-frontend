@@ -1,4 +1,4 @@
-## Ticket System Backend
+## Ticket System Frontend
 Ticket System ใช้ Next.js + TypeScript + Tailwind CSS + Axios
 
 ## ✨Features
