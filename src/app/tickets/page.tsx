@@ -45,6 +45,17 @@ const statusConfig = {
 
 export default function SupportTickets() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [page, setPage] = useState<{
+    page: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+  }>({
+    page: 1,
+    pageSize: 10,
+    totalCount: 0,
+    totalPages: 1,
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -56,13 +67,79 @@ export default function SupportTickets() {
   const [showPriorityDropdown, setShowPriorityDropdown] = useState(false);
   const [showSortDropdown, setShowSortDropdown] = useState(false);
 
-  //   const filteredTickets = mockTickets.filter(ticket => {
-  //     const matchesSearch = ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  //                          ticket.description.toLowerCase().includes(searchTerm.toLowerCase());
-  //     const matchesStatus = statusFilter === 'All Status' || ticket.status === statusFilter;
-  //     const matchesPriority = priorityFilter === 'All Priority' || ticket.priority === priorityFilter;
-  //     return matchesSearch && matchesStatus && matchesPriority;
-  //   });
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const getFilteredTickets = () => {
+    // Clone tickets array to avoid modifying the original data
+    let filteredResult = [...tickets];
+
+    // Apply search filter
+    if (searchTerm.trim() !== "") {
+      filteredResult = filteredResult.filter(
+        (ticket) =>
+          ticket.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          ticket.description.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    // Apply status filter
+    if (statusFilter !== "All Status") {
+      filteredResult = filteredResult.filter(
+        (ticket) => ticket.status === statusFilter
+      );
+    }
+
+    // Apply priority filter
+    if (priorityFilter !== "All Priority") {
+      filteredResult = filteredResult.filter(
+        (ticket) => ticket.priority === priorityFilter
+      );
+    }
+
+    // Apply sorting
+    if (sortBy !== "Sort") {
+      filteredResult = [...filteredResult].sort((a, b) => {
+        switch (sortBy) {
+          case "Date Created (Newest)":
+            // Assuming createdAt is a string date in format DD/MM/YYYY
+            const dateA = new Date(a.createdAt.split("/").reverse().join("-"));
+            const dateB = new Date(b.createdAt.split("/").reverse().join("-"));
+            return dateB.getTime() - dateA.getTime();
+
+          case "Date Created (Oldest)":
+            const dateC = new Date(a.createdAt.split("/").reverse().join("-"));
+            const dateD = new Date(b.createdAt.split("/").reverse().join("-"));
+            return dateC.getTime() - dateD.getTime();
+
+          case "Priority (High to Low)":
+            const priorityOrder = { URGENT: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
+            return (
+              priorityOrder[b.priority as PriorityKey] -
+              priorityOrder[a.priority as PriorityKey]
+            );
+
+          case "Priority (Low to High)":
+            const priorityOrderReverse = {
+              URGENT: 4,
+              HIGH: 3,
+              MEDIUM: 2,
+              LOW: 1,
+            };
+            return (
+              priorityOrderReverse[a.priority as PriorityKey] -
+              priorityOrderReverse[b.priority as PriorityKey]
+            );
+
+          default:
+            return 0;
+        }
+      });
+    }
+
+    return filteredResult;
+  };
+
+  const filteredTickets = getFilteredTickets();
 
   const StatusDropdown = () => (
     <div className="relative">
@@ -203,25 +280,71 @@ export default function SupportTickets() {
     </div>
   );
 
-  useEffect(() => {
-    const getTickets = async () => {
-      try {
-        setLoading(true);
-        const data = await fetchTickets();
-        console.log("🚀 ~ getTickets ~ data:", data);
+  const getTickets = async (page = 1, pageSize = 10) => {
+    try {
+      setLoading(true);
 
-        setTickets(data);
-        setError(null);
-      } catch (err) {
-        console.error("Error fetching tickets:", err);
-        setError("Failed to load tickets. Please try again.");
-      } finally {
-        setLoading(false);
+      // เรียกใช้ fetchTickets() พร้อมส่ง page
+      const response = await fetchTickets(page, pageSize);
+
+      if (response.data && response.page) {
+        setTickets(response.data);
+        setPage(response.page);
+      } else {
+        setTickets(response);
       }
-    };
 
-    getTickets();
-  }, []);
+      setError(null);
+    } catch (err) {
+      console.error("Error fetching tickets:", err);
+      setError("Failed to load tickets. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (currentPage > 0) {
+      getTickets(currentPage);
+    }
+  }, [currentPage]);
+
+  const Pagination = () => (
+    <div className="flex items-center justify-center space-x-1">
+      <button
+        onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+        disabled={currentPage === 1}
+        className="px-3 py-1 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+      >
+        Previous
+      </button>
+
+      {/* Generate page buttons */}
+      {[...Array(page.totalPages)].map((_, i) => (
+        <button
+          key={i}
+          onClick={() => setCurrentPage(i + 1)}
+          className={`px-3 py-1 rounded text-sm font-medium cursor-pointer ${
+            currentPage === i + 1
+              ? "bg-blue-600 text-white"
+              : "border border-gray-300 text-gray-700 hover:bg-gray-50"
+          }`}
+        >
+          {i + 1}
+        </button>
+      ))}
+
+      <button
+        onClick={() =>
+          setCurrentPage((prev) => Math.min(prev + 1, page.totalPages))
+        }
+        disabled={currentPage === page.totalPages}
+        className="px-3 py-1 rounded border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+      >
+        Next
+      </button>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -289,14 +412,26 @@ export default function SupportTickets() {
         {/* Results Summary */}
         <div className="flex items-center justify-between mb-4">
           <p className="text-sm text-gray-600">
-            Showing {tickets.length} of {tickets.length} tickets
+            {/* Showing {tickets.length} of {meta.totalCount} tickets */}
+            Showing {filteredTickets.length} of {page.totalCount} tickets
+            {(searchTerm ||
+              statusFilter !== "All Status" ||
+              priorityFilter !== "All Priority") &&
+              " (filtered)"}
           </p>
-          <p className="text-sm text-gray-600">Page 1 of 1</p>
+
+          {/* ถ้าไม่มีการ filter และมีข้อมูลให้แสดง pagination */}
+          {!loading &&
+            !error &&
+            !searchTerm &&
+            statusFilter === "All Status" &&
+            priorityFilter === "All Priority" &&
+            filteredTickets.length > 0 && <Pagination />}
         </div>
-        {/* filteredTickets */}
+
         {/* Tickets List */}
         <div className="flex flex-col space-y-4">
-          {tickets.map((ticket) => (
+          {filteredTickets.map((ticket) => (
             <Link href={`/tickets/${ticket.id}`} key={ticket.id}>
               <div className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-sm transition-shadow">
                 <div className="flex items-start justify-between">
@@ -340,9 +475,9 @@ export default function SupportTickets() {
             </Link>
           ))}
         </div>
-        {/* filteredTickets */}
+
         {/* Empty State */}
-        {tickets.length === 0 && (
+        {filteredTickets.length === 0 && (
           <div className="text-center py-12">
             <div className="text-gray-400 mb-4">
               <svg

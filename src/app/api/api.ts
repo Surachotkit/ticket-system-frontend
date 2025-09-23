@@ -7,8 +7,10 @@ const api = axios.create({
   },
 });
 
-export const fetchTickets = async () => {
-  const response = await api.get("/tickets");
+export const fetchTickets = async (page: number, pageSize: number) => {
+  const response = await api.get("/tickets", {
+    params: { page, pageSize },
+  });
   return response.data;
 };
 
